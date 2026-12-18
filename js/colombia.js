@@ -20,7 +20,7 @@ const replacements = new Map([
 const official = new Map([
   [
     "https://barinaslive1.boldmss.com/RCN/RCN.isml/RCN.m3u8",
-    "https://www.canalrcn.com/senal-en-vivo"
+    "https://www.canalrcn.com/pr/tv-en-vivo"
   ],
   [
     "https://barinaslive1.boldmss.com/CARACOL/CARACOL.isml/CARACOL.m3u8",
@@ -32,4 +32,11 @@ export function upgradeChannels(channels) {
   const seen = new Set();
   return channels.map(c => replacements.has(c.url) ? { ...c, url: replacements.get(c.url) } : c)
     .filter(c => !seen.has(c.url) && seen.add(c.url));
+}
+
+export function externalSources(url) {
+  if (!official.has(url)) return [];
+  return [...replacements].filter(([,target]) => target === url).map(([source]) => ({
+    source, href: "vlc-x-callback://x-callback-url/stream?url=" + encodeURIComponent(source)
+  }));
 }

@@ -19,3 +19,15 @@ test('conserva favoritos y elimina solo duplicados de señal',()=>{
  assert.ok(officialLink(newer.url));
  assert.equal(upgradeChannels([old,newer,{url:'https://example.org'}]).length,2);
 });
+import {externalSources} from '../js/colombia.js';
+test('VLC solo abre las alternativas explícitas del canal elegido',()=>{
+ const channels=parseM3U(readFileSync('data/fran.m3u','utf8'));
+ for(const ch of channels){
+  const sources=externalSources(ch.url);
+  assert.equal(sources.length,ch.group==='Colombia'?2:0);
+  for(const {source,href} of sources){
+    assert.equal(new URL(href).searchParams.get('url'),source);
+    assert.equal(upgradeChannels([{url:source}])[0].url,ch.url);
+  }
+ }
+});
