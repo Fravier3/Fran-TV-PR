@@ -1,0 +1,33 @@
+name: Comprobar señales de Colombia
+on:
+  push:
+    paths: ['.github/workflows/television.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verificar las dos listas de reproducción y las alternativas digitales
+        run: |
+          node --input-type=module <<'JS'
+          const sources = {
+            RCN:'https://barinaslive1.boldmss.com/RCN/RCN.isml/RCN.m3u8',
+            Caracol:'https://barinaslive1.boldmss.com/CARACOL/CARACOL.isml/CARACOL.m3u8',
+            RCNdigital:'https://www.youtube.com/watch?v=_ARCBovOsTE',
+            Caracoldigital:'https://www.youtube.com/watch?v=x0eOenDDelg',
+            RCNcanal:'https://www.youtube.com/@CanalRCN/live',
+            Caracolcanal:'https://www.youtube.com/@CaracolTV/live',
+            RCNweb:'https://www.canalrcn.com/pr/tv-en-vivo',
+            Caracolweb:'https://www.caracoltv.com/senal-vivo'
+          };
+          await Promise.all(Object.entries(sources).map(async ([name,url])=>{
+            try {
+              const r=await fetch(url,{signal:AbortSignal.timeout(12000),headers:{Origin:'https://fravier3.github.io'}});
+              const t=await r.text();
+              const pick=re=>t.match(re)?.[1]||'-';
+              console.log(name,r.status,r.headers.get('access-control-allow-origin'),r.headers.get('x-frame-options'),r.headers.get('content-security-policy')?.match(/frame-ancestors[^;]*/)?.[0],t.includes('#EXTM3U'),pick(/"channelId":"([\w-]+)"/),pick(/"videoId":"([\w-]+)"/),pick(/"isLiveNow":(true|false)/),pick(/"playableInEmbed":(true|false)/),pick(/<title>([^<>]{1,120})<\/title>/));
+            }catch(e){console.log(name,e.cause?.code||e.name)}
+          }));
+          JS
