@@ -8,8 +8,13 @@ export function setupUpdates({ onUpdating } = {}) {
   let reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
 
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
+  navigator.serviceWorker.addEventListener("controllerchange", function tryReload() {
     if (reloading || !hadController) return;
+    const video = document.querySelector("video");
+    if (video && !video.paused || document.querySelector("dialog[open]")) {
+      setTimeout(tryReload, 4000);
+      return;
+    }
     reloading = true;
     onUpdating?.();
     setTimeout(() => location.reload(), 600);

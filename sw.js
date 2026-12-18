@@ -1,10 +1,11 @@
 // Fran TV — service worker
-const CACHE = "frantv-v3.0.0";
+const CACHE = "frantv-v3.0.1";
 const PRECACHE = [
   "./",
   "index.html",
   "css/styles.css",
   "js/app.js",
+  "js/colombia.js",
   "js/m3u.js",
   "js/store.js",
   "js/player.js",
@@ -23,14 +24,13 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: "reload" })))));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("frantv-v") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -66,7 +66,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   // Streams, logos y listas externas van directo a la red
-  if (url.origin !== location.origin) return;
+  if (!url.href.startsWith(self.registration.scope)) return;
 
   if (url.pathname.endsWith("version.json")) {
     event.respondWith(fetch(request, { cache: "no-store" }));

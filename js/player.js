@@ -63,7 +63,7 @@ export function createPlayer(video, onState) {
     } catch (err) {
       if (myToken !== token) return;
       // iOS/Chrome pueden exigir un toque: mostramos los controles nativos
-      if (err?.name === "NotAllowedError") { video.controls = true; emit("paused"); }
+      if (err?.name === "NotAllowedError") { clearTimeout(timer); video.controls = true; emit("paused"); }
     }
   }
 
@@ -107,7 +107,7 @@ export function createPlayer(video, onState) {
   });
   video.addEventListener("waiting", () => { if (current && started) emit("buffering"); });
   video.addEventListener("error", () => {
-    if (!current || hls) return;
+    if (!current || hls || !video.error || !video.hasAttribute("src")) return;
     const myToken = token;
     // Si el HLS nativo falla y hls.js puede, se intenta con hls.js
     if (nativeHls && isHlsUrl(current.url) && !current._triedHlsJs) {
@@ -135,6 +135,6 @@ export function createPlayer(video, onState) {
       else startHlsJs(myToken, channel.url);
     },
 
-    retry() { if (current) this.play(current); },
+    retry() { if (current) this.play({ ...current, _triedHlsJs: false }); },
   };
 }

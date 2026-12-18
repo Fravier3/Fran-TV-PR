@@ -16,7 +16,10 @@ function load() {
   }
 }
 
+import { upgradeChannels } from "./colombia.js";
 let data = load();
+data.favorites = upgradeChannels(data.favorites);
+data.recents = upgradeChannels(data.recents);
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* almacenamiento lleno o bloqueado */ }

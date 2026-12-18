@@ -1,4 +1,5 @@
 // Fran TV — app principal
+import { officialLink, upgradeChannels } from "./colombia.js";
 import { parseM3U } from "./m3u.js";
 import { store } from "./store.js";
 import { createPlayer } from "./player.js";
@@ -118,7 +119,7 @@ async function loadTab(tab) {
   const src = SOURCES[tab];
   const res = await fetch(src.file, { cache: src.remote ? "no-store" : "default" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const channels = parseM3U(await res.text(), src.title);
+  const channels = upgradeChannels(parseM3U(await res.text(), src.title));
   state.cache[tab] = channels;
   return channels;
 }
@@ -292,13 +293,24 @@ function showOverlay(name) {
 }
 
 const player = createPlayer(els.video, (status, info) => {
+  const live = $(".live-dot");
+  live.hidden = !["playing", "buffering"].includes(status);
+  const link = $("#official");
+  const site = status === "error" && officialLink(info.channel?.url);
+  link.hidden = !site;
+  if (site) link.href = site;
+  else link.removeAttribute("href");
+  els.ovError.classList.toggle("has-site", !!site);
+  $("#skipBtn").hidden = !!site;
   switch (status) {
     case "loading": els.loadingText.textContent = `Conectando con ${info.channel.name}…`; showOverlay("loading"); break;
     case "buffering": els.loadingText.textContent = "Cargando…"; showOverlay("loading"); break;
     case "playing": case "paused": showOverlay(null); break;
     case "error":
       els.errorTitle.textContent = info.title;
-      els.errorText.textContent = info.text;
+      els.errorText.textContent = site && navigator.onLine
+        ? "La señal no respondió. Prueba en la web del canal. Puede haber restricciones por región."
+        : navigator.onLine ? info.text : "Sin conexión a internet.";
       showOverlay("error");
       break;
   }

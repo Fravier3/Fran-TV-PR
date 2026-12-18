@@ -1,6 +1,8 @@
 # Estado del proyecto — Fran TV
 
-**Versión:** 3.0.0 (2026-11-19)
+**Versión:** 3.0.1 (2026-12-18)
+
+RCN y Caracol usan las rutas HTTPS publicadas en iptv-org/iptv streams/co.m3u. En Fran y Variado, favoritos y recientes se reconocen las cuatro URLs previas. En caso de fallo se muestra la web oficial. La señal depende de terceros. Pruebas locales con node --test tests/*.mjs.
 
 ## Hecho en 3.0.0
 - Rediseño completo estilo app de iPhone: barra de pestañas inferior, reproductor fijo arriba, barra "En vivo", hojas inferiores con `<dialog>`, modo claro/oscuro, safe areas y diseño en dos columnas en horizontal y computadora.
