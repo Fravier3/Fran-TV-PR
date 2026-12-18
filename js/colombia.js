@@ -17,26 +17,27 @@ const replacements = new Map([
     "https://barinaslive1.boldmss.com/CARACOL/CARACOL.isml/CARACOL.m3u8"
   ]
 ]);
-const official = new Map([
-  [
-    "https://barinaslive1.boldmss.com/RCN/RCN.isml/RCN.m3u8",
-    "https://www.canalrcn.com/pr/tv-en-vivo"
-  ],
-  [
-    "https://barinaslive1.boldmss.com/CARACOL/CARACOL.isml/CARACOL.m3u8",
-    "https://www.caracoltv.com/senal-vivo"
-  ]
+// Solo se aceptan estas dos emisiones digitales de las cuentas de los canales.
+const digital = new Map([
+  ["https://barinaslive1.boldmss.com/RCN/RCN.isml/RCN.m3u8",
+    {name:"RCN", video:"_ARCBovOsTE", channel:"UCSCAJJ1RJ4rfRTVW4gjYTpQ"}],
+  ["https://barinaslive1.boldmss.com/CARACOL/CARACOL.isml/CARACOL.m3u8",
+    {name:"Caracol", video:"HyuGqSkoeJg", channel:"UCcpE1fmG2qBZatj28bak2ng"}]
 ]);
-export const officialLink = url => official.get(url);
+export const digitalSignal = url => digital.get(url);
+export function embedURL(url, byChannel=false) {
+  const live = digitalSignal(url);
+  if (!live) return null;
+  const src = new URL("https://www.youtube-nocookie.com/embed/" + (byChannel ? "live_stream" : live.video));
+  if (byChannel) src.searchParams.set("channel",live.channel);
+  src.searchParams.set("playsinline","1");
+  src.searchParams.set("autoplay","1");
+  src.searchParams.set("rel","0");
+  return src.href;
+}
 export function upgradeChannels(channels) {
   const seen = new Set();
   return channels.map(c => replacements.has(c.url) ? { ...c, url: replacements.get(c.url) } : c)
     .filter(c => !seen.has(c.url) && seen.add(c.url));
 }
 
-export function externalSources(url) {
-  if (!official.has(url)) return [];
-  return [...replacements].filter(([,target]) => target === url).map(([source]) => ({
-    source, href: "vlc-x-callback://x-callback-url/stream?url=" + encodeURIComponent(source)
-  }));
-}

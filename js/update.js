@@ -11,7 +11,7 @@ export function setupUpdates({ onUpdating } = {}) {
   navigator.serviceWorker.addEventListener("controllerchange", function tryReload() {
     if (reloading || !hadController) return;
     const video = document.querySelector("video");
-    if (video && !video.paused || document.querySelector("dialog[open]")) {
+    if ((video && !video.paused) || document.querySelector("#player iframe, dialog[open]")) {
       setTimeout(tryReload, 4000);
       return;
     }

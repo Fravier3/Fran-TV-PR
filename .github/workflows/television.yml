@@ -36,3 +36,45 @@ jobs:
             console.log("OBS",n,live.match(/<link rel="canonical" href="([^"]+)"/)?.[1],live.match(/<meta property="og:title" content="([^"]+)"/)?.[1],live.match(/"isLiveNow":(true|false)/)?.[1]);
           }
           JS
+  interfaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/*.mjs
+      - name: Pruebas de pantalla táctil y cambio interno
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.55.1
+          python3 -m http.server 8117 --bind 127.0.0.1 >/dev/null 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({channel:'chrome',headless:true});
+          try {
+            for(const width of [390,820]){
+              const p=await browser.newPage({viewport:{width,height:900},hasTouch:true,serviceWorkers:'block'});
+              const errors=[];
+              p.on('pageerror',e=>errors.push(e.message));
+              await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8117/')?r.continue_():r.fulfill({status:200,contentType:'text/html',body:'<main>Simulación de la emisión</main>'}));
+              await p.goto('http://127.0.0.1:8117/');
+              await p.locator("#chips button").filter({hasText:"Colombia"}).tap({timeout:7000});
+              for(const name of ['RCN HD','CARACOL TV HD']){
+                await p.locator('.row-main').filter({hasText:name}).tap({timeout:4000});
+                await p.waitForSelector('#player iframe',{timeout:3500});
+                assert.equal(await p.locator('iframe').count(),1);
+                assert.equal(p.context().pages().length,1);
+                assert(await p.locator('#changeSignal').isVisible());
+                await p.locator('#changeSignal').tap();
+                assert.match(await p.locator('iframe').getAttribute('src'),/live_stream/);
+                assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                console.log("TEST",width,name,"OK");
+              }
+              assert.deepEqual(errors,[]);
+              await p.close();
+            }
+          } finally { await browser.close() }
+          JS

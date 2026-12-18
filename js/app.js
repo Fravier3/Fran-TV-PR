@@ -1,5 +1,5 @@
 // Fran TV — app principal
-import { externalSources, officialLink, upgradeChannels } from "./colombia.js";
+import { digitalSignal, upgradeChannels } from "./colombia.js";
 import { parseM3U } from "./m3u.js";
 import { store } from "./store.js";
 import { createPlayer } from "./player.js";
@@ -295,23 +295,20 @@ function showOverlay(name) {
 const player = createPlayer(els.video, (status, info) => {
   const live = $(".live-dot");
   live.hidden = !["playing", "buffering"].includes(status);
-  const link = $("#official");
-  const site = status === "error" && officialLink(info.channel?.url);
-  link.hidden = !site;
-  $("#sourceBtn").hidden = !site;
-  if (site) link.href = site;
-  else link.removeAttribute("href");
-  els.ovError.classList.toggle("has-site", !!site);
-  $("#skipBtn").hidden = !!site;
+  const digital = digitalSignal(info.channel?.url);
+  $("#signalOptions").hidden = !digital;
+  if (digital) {
+    $("#signalName").textContent = ["Señal digital", "Directo del canal", "Señal HLS"][player.source];
+    $("#changeSignal").textContent = ["Probar otra señal", "Probar HLS", "Señal digital"][player.source];
+  }
   switch (status) {
     case "loading": els.loadingText.textContent = `Conectando con ${info.channel.name}…`; showOverlay("loading"); break;
     case "buffering": els.loadingText.textContent = "Cargando…"; showOverlay("loading"); break;
-    case "playing": case "paused": showOverlay(null); break;
+    case "embedded": case "playing": case "paused": showOverlay(null); break;
     case "error":
       els.errorTitle.textContent = info.title;
-      els.errorText.textContent = site && navigator.onLine
-        ? "Prueba la web oficial o abre otra señal en VLC. La programación puede variar por región."
-        : navigator.onLine ? info.text : "Sin conexión a internet.";
+      els.errorText.textContent = !navigator.onLine ? "Sin conexión a internet."
+        : digital ? "Esta señal no respondió. Elige otra debajo del video." : info.text;
       showOverlay("error");
       break;
   }
@@ -503,32 +500,7 @@ function bindEvents() {
   $("#prevBtn").addEventListener("click", () => step(-1));
   $("#nextBtn").addEventListener("click", () => step(1));
   $("#skipBtn").addEventListener("click", () => step(1));
-  $("#sourceBtn").addEventListener("click", () => {
-    const ch = player.channel;
-    const sources = externalSources(ch?.url);
-    if (!sources.length) return;
-    $("#sourceTitle").textContent = ch.name + " · VLC";
-    const list = $("#sourceLinks");
-    list.replaceChildren();
-    sources.forEach(({href, source}, index) => {
-      const pair = document.createElement("div");
-      const a = document.createElement("a");
-      a.href = href;
-      a.className = "big-btn";
-      a.textContent = index ? "Señal alternativa" : "Señal original";
-      const copy = document.createElement("button");
-      copy.type = "button";
-      copy.textContent = "Copiar";
-      copy.setAttribute("aria-label", "Copiar " + a.textContent);
-      copy.onclick = async () => {
-        try { await navigator.clipboard.writeText(source); copy.textContent = "Copiado"; }
-        catch { window.prompt("Copia el enlace", source); }
-      };
-      pair.append(a,copy);
-      list.append(pair);
-    });
-    openSheet($("#sourceSheet"));
-  });
+  $("#changeSignal").addEventListener("click", () => player.nextSource());
   $("#retryBtn").addEventListener("click", () => player.retry());
   els.nowFav.addEventListener("click", () => player.channel && toggleFavorite(player.channel));
   $("#shareBtn").addEventListener("click", shareChannel);

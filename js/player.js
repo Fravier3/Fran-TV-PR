@@ -1,3 +1,4 @@
+import { digitalSignal, embedURL } from "./colombia.js";
 // Reproductor HLS: nativo en iPhone/Safari, hls.js (cargado solo si hace falta) en el resto.
 
 const HLS_SRC = "libs/hls.light.min.js";
@@ -21,6 +22,8 @@ const isMixedContent = (url) => location.protocol === "https:" && /^http:\/\//i.
 
 export function createPlayer(video, onState) {
   const nativeHls = !!video.canPlayType("application/vnd.apple.mpegurl");
+  let frame = null;
+  let source = 0;
   let hls = null;
   let token = 0;
   let current = null;
@@ -31,6 +34,7 @@ export function createPlayer(video, onState) {
 
   function teardown() {
     clearTimeout(timer);
+    if (frame) { frame.remove(); frame = null; }
     if (hls) { try { hls.destroy(); } catch { /* ignorar */ } hls = null; }
     video.pause();
     video.removeAttribute("src");
@@ -99,15 +103,15 @@ export function createPlayer(video, onState) {
 
   // Eventos del elemento <video>
   video.addEventListener("playing", () => {
-    if (!current) return;
+    if (!current || frame) return;
     started = true;
     video.controls = true;
     clearTimeout(timer);
     emit("playing");
   });
-  video.addEventListener("waiting", () => { if (current && started) emit("buffering"); });
+  video.addEventListener("waiting", () => { if (!frame && current && started) emit("buffering"); });
   video.addEventListener("error", () => {
-    if (!current || hls || !video.error || !video.hasAttribute("src")) return;
+    if (!current || frame || hls || !video.error || !video.hasAttribute("src")) return;
     const myToken = token;
     // Si el HLS nativo falla y hls.js puede, se intenta con hls.js
     if (nativeHls && isHlsUrl(current.url) && !current._triedHlsJs) {
@@ -122,19 +126,44 @@ export function createPlayer(video, onState) {
   return {
     get channel() { return current; },
 
-    play(channel) {
+    get source() { return source; },
+    nextSource() {
+      if (current && digitalSignal(current.url)) this.play(current, (source + 1) % 3);
+    },
+    play(channel, selected = 0) {
       const myToken = ++token;
       teardown();
-      current = { ...channel };
+      current = { ...channel, _triedHlsJs: false };
+      source = digitalSignal(channel.url) ? selected : 2;
       started = false;
       video.controls = false;
       emit("loading");
+      if (source !== 2) {
+        const embedded = document.createElement("iframe");
+        frame = embedded;
+        embedded.title = digitalSignal(channel.url).name + " · Señal digital";
+        embedded.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        embedded.allowFullscreen = true;
+        embedded.referrerPolicy = "strict-origin-when-cross-origin";
+        embedded.src = embedURL(channel.url, source === 1);
+        embedded.onload = () => {
+          if (token !== myToken || frame !== embedded) return;
+          clearTimeout(timer);
+          emit("embedded");
+        };
+        timer = setTimeout(() => {
+          if (token !== myToken || frame !== embedded) return;
+          embedded.remove(); frame = null; fail(myToken);
+        }, 15000);
+        video.after(embedded);
+        return;
+      }
       armTimeout(myToken);
 
       if (nativeHls || !isHlsUrl(channel.url)) startNative(myToken, channel.url);
       else startHlsJs(myToken, channel.url);
     },
 
-    retry() { if (current) this.play({ ...current, _triedHlsJs: false }); },
+    retry() { if (current) this.play(current, source); },
   };
 }

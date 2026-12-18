@@ -1,5 +1,5 @@
 // Fran TV — service worker
-const CACHE = "frantv-v3.0.2";
+const CACHE = "frantv-v3.1.0";
 const PRECACHE = [
   "./",
   "index.html",

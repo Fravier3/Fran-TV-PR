@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
   <link rel="preload" href="data/fran.m3u" as="fetch" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
-  <script>window.APP_VERSION = "3.0.2";</script>
+  <script>window.APP_VERSION = "3.1.0";</script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -90,14 +90,16 @@
           <strong id="errorTitle">Este canal no está disponible</strong>
           <p id="errorText">Puede estar fuera del aire o bloqueado en tu región.</p>
           <div class="overlay-actions">
-            <a class="pill-btn primary" id="official" target="_blank" rel="noopener noreferrer" hidden>Web oficial ↗</a>
-            <button class="pill-btn" id="sourceBtn" type="button" hidden>VLC</button>
             <button class="pill-btn" id="retryBtn" type="button"><svg class="icon"><use href="#i-retry"/></svg>Reintentar</button>
             <button class="pill-btn primary" id="skipBtn" type="button"><svg class="icon"><use href="#i-next"/></svg>Siguiente</button>
           </div>
         </div>
       </div>
 
+      <div id="signalOptions" hidden>
+        <span id="signalName" role="status">Señal digital</span>
+        <button id="changeSignal" type="button">Cambiar señal</button>
+      </div>
       <div class="now" id="now" hidden>
         <div class="logo" id="nowLogo"></div>
         <div class="now-info">
@@ -161,18 +163,6 @@
   </dialog>
 
   <!-- Hoja: instalar en iPhone -->
-  <dialog class="sheet" id="sourceSheet" aria-labelledby="sourceTitle" closedby="any">
-    <div class="sheet-inner">
-      <div class="grabber" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2 id="sourceTitle">Abrir en VLC</h2>
-        <button class="round-btn" type="button" data-close aria-label="Cerrar"><svg class="icon"><use href="#i-x"/></svg></button>
-      </div>
-      <p class="help">En iPhone o iPad necesitas VLC instalado. Las dos señales anteriores usan HTTP sin cifrar y podrían estar fuera del aire. Solo se abrirá la que elijas.</p>
-      <div id="sourceLinks"></div>
-      <p class="help">Si VLC no se abre, copia el enlace y pégalo en la opción de red de tu reproductor.</p>
-    </div>
-  </dialog>
   <dialog class="sheet" id="iosSheet" aria-labelledby="iosTitle" closedby="any">
     <div class="sheet-inner">
       <div class="grabber" aria-hidden="true"></div>
