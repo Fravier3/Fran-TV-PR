@@ -48,3 +48,17 @@ test('cambia de señal sin abrir ventanas, corta el canal anterior y conserva co
  p.play(channels[0]);assert.equal(frames.size,0);
  v.dispatchEvent(new Event('playing'));assert.equal(events.at(-1),'playing');
 });
+import {savedFeed,setFeed,validFeed} from '../js/colombia.js';
+test('la señal personal se usa por canal y nunca reemplaza el enlace público',()=>{
+ const cache=new Map();
+ globalThis.localStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
+ const [caracol,rcn]=parseM3U(readFileSync('data/fran.m3u','utf8')).slice(-2);
+ for(const value of ['http://x.co/a.m3u8','https://user:pwd@example.org/a.m3u8','https://example.org/watch'])assert(!validFeed(value));
+ const custom='https://example.org/canal.m3u8?hd=1';
+ assert(setFeed(rcn.url,custom));assert.equal(savedFeed(caracol.url),null);
+ const v=Object.assign(new EventTarget(),{canPlayType:()=> 'probably',pause(){},load(){},removeAttribute(){this.src=''},play(){return Promise.resolve()}});
+ const player=createPlayer(v,()=>{});
+ player.play(rcn);v.dispatchEvent(new Event('playing'));
+ assert.equal(v.src,custom);assert.equal(player.channel.url,rcn.url);
+ assert(setFeed(rcn.url,''));assert.equal(savedFeed(rcn.url),null);
+});

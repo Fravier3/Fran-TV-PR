@@ -41,3 +41,27 @@ export function upgradeChannels(channels) {
     .filter(c => !seen.has(c.url) && seen.add(c.url));
 }
 
+
+export function validFeed(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && !u.username && !u.password &&
+      /\.m3u8$/i.test(u.pathname) && !u.hash && !/\s/.test(value);
+  } catch { return false; }
+}
+const feedKey = url => "frantv:feed:" + digitalSignal(url).name;
+export function savedFeed(url) {
+  if (!digitalSignal(url)) return null;
+  try {
+    const value = localStorage.getItem(feedKey(url));
+    return validFeed(value) ? value : null;
+  } catch { return null; }
+}
+export function setFeed(url, value) {
+  if (!digitalSignal(url) || (value && !validFeed(value))) return false;
+  try {
+    if (value) localStorage.setItem(feedKey(url), value);
+    else localStorage.removeItem(feedKey(url));
+    return true;
+  } catch { return false; }
+}

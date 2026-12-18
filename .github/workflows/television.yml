@@ -71,6 +71,12 @@ jobs:
                 await p.locator('#changeSignal').tap();
                 assert.match(await p.locator('iframe').getAttribute('src'),/live_stream/);
                 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                await p.locator('#mySource').tap();
+                await p.locator('#feedUrl').fill('http://example.org/watch.m3u8');
+                await p.locator('#feedForm button[type=submit]').tap();
+                assert(await p.locator('#feedError').innerText());
+                await p.locator('#feedSheet [data-close]').tap();
+                assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
                 console.log("TEST",width,name,"OK");
               }
               assert.deepEqual(errors,[]);

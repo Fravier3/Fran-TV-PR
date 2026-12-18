@@ -1,6 +1,6 @@
 # Estado del proyecto — Fran TV
 
-**Versión:** 3.1.0 (2026-12-18)
+**Versión:** 3.1.1 (2026-12-18)
 
 RCN y Caracol se reproducen en el mismo espacio de Fran TV con el reproductor integrado de las señales digitales oficiales. La programación puede diferir de la TDT. El botón alterna entre emisión, directo por canal y HLS. Los dos enlaces HLS de respaldo devolvieron 403 en la comprobación remota. No se abren apps externas. Mantener las equivalencias de antiguos favoritos. Verificar las emisiones en las pestañas de directos de ambas cadenas cuando cambien de identificador. Pruebas con node --test tests/*.mjs.
  
@@ -13,3 +13,5 @@ RCN y Caracol se reproducen en el mismo espacio de Fran TV con el reproductor in
 - PWA: manifest, service worker, funciona sin conexión, auto-actualización, iconos nuevos sin transparencia (mismo concepto FRAN TV).
 - Librerías del catálogo Repos: Motion (animaciones), guías Modern Web Guidance y Hallmark; iconos Lucide; hls.js fijado a 1.5.20 (antes `@latest`).
 
+
+Mi señal permite configurar una fuente HLS HTTPS del proveedor por canal en este navegador. No se copia a favoritos ni al botón Compartir. Los módulos y estilos llevan versión en HTML, imports y caché.

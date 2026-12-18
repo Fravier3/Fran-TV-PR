@@ -1,9 +1,9 @@
 // Fran TV — app principal
-import { digitalSignal, upgradeChannels } from "./colombia.js";
-import { parseM3U } from "./m3u.js";
-import { store } from "./store.js";
-import { createPlayer } from "./player.js";
-import { setupUpdates } from "./update.js";
+import { digitalSignal, upgradeChannels, savedFeed, setFeed, validFeed } from "./colombia.js?v=3.1.1";
+import { parseM3U } from "./m3u.js?v=3.1.1";
+import { store } from "./store.js?v=3.1.1";
+import { createPlayer } from "./player.js?v=3.1.1";
+import { setupUpdates } from "./update.js?v=3.1.1";
 
 /* ---------- Constantes ---------- */
 const SOURCES = {
@@ -298,8 +298,9 @@ const player = createPlayer(els.video, (status, info) => {
   const digital = digitalSignal(info.channel?.url);
   $("#signalOptions").hidden = !digital;
   if (digital) {
-    $("#signalName").textContent = ["Señal digital", "Directo del canal", "Señal HLS"][player.source];
-    $("#changeSignal").textContent = ["Probar otra señal", "Probar HLS", "Señal digital"][player.source];
+    const custom = savedFeed(info.channel.url);
+    $("#signalName").textContent = ["Digital", "Directo", custom ? "Personal" : "HLS"][player.source];
+    $("#changeSignal").textContent = ["Otra señal", custom ? "Usar mi señal" : "Probar HLS", "Señal digital"][player.source];
   }
   switch (status) {
     case "loading": els.loadingText.textContent = `Conectando con ${info.channel.name}…`; showOverlay("loading"); break;
@@ -500,6 +501,36 @@ function bindEvents() {
   $("#prevBtn").addEventListener("click", () => step(-1));
   $("#nextBtn").addEventListener("click", () => step(1));
   $("#skipBtn").addEventListener("click", () => step(1));
+  let editingChannel;
+  const sheet = $("#feedSheet");
+  $("#mySource").addEventListener("click", () => {
+    editingChannel = player.channel;
+    if (!digitalSignal(editingChannel?.url)) return;
+    $("#feedTitle").textContent = "Mi señal · " + digitalSignal(editingChannel.url).name;
+    $("#feedUrl").value = "";
+    $("#resetFeed").hidden = !savedFeed(editingChannel.url);
+    $("#feedError").textContent = "";
+    openSheet(sheet);
+  });
+  sheet.addEventListener("close", () => { $("#feedUrl").value = ""; });
+  function applyFeed(value) {
+    if (!setFeed(editingChannel.url, value)) {
+      $("#feedError").textContent = "No se pudo guardar en este navegador.";
+      return;
+    }
+    sheet.close();
+    play(editingChannel);
+  }
+  $("#feedForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const value = $("#feedUrl").value.trim();
+    if (!validFeed(value)) {
+      $("#feedError").textContent = "Usa una URL HTTPS de video .m3u8 sin usuario ni contraseña.";
+      return;
+    }
+    applyFeed(value);
+  });
+  $("#resetFeed").addEventListener("click", () => applyFeed(""));
   $("#changeSignal").addEventListener("click", () => player.nextSource());
   $("#retryBtn").addEventListener("click", () => player.retry());
   els.nowFav.addEventListener("click", () => player.channel && toggleFavorite(player.channel));

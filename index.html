@@ -18,8 +18,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
   <link rel="preload" href="data/fran.m3u" as="fetch" crossorigin>
-  <link rel="stylesheet" href="css/styles.css">
-  <script>window.APP_VERSION = "3.1.0";</script>
+  <link rel="stylesheet" href="css/styles.css?v=3.1.1">
+  <script>window.APP_VERSION = "3.1.1";</script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -98,6 +98,7 @@
 
       <div id="signalOptions" hidden>
         <span id="signalName" role="status">Señal digital</span>
+        <button type="button" id="mySource">Mi señal</button>
         <button id="changeSignal" type="button">Cambiar señal</button>
       </div>
       <div class="now" id="now" hidden>
@@ -139,6 +140,24 @@
     <button class="tab" role="tab" id="tab-usa" data-tab="usa" aria-selected="false" type="button"><svg class="icon"><use href="#i-flag"/></svg>USA</button>
     <button class="tab" role="tab" id="tab-mios" data-tab="mios" aria-selected="false" type="button"><svg class="icon"><use href="#i-star"/></svg>Mis canales</button>
   </nav>
+
+  <dialog class="sheet" id="feedSheet" aria-labelledby="feedTitle" closedby="any">
+    <form class="sheet-inner" id="feedForm" novalidate>
+      <div class="grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="feedTitle">Mi señal</h2>
+        <button class="round-btn" type="button" data-close aria-label="Cerrar"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="help">Si tienes una señal autorizada de tu proveedor, puedes reproducirla aquí. Se guarda sin cifrar en este navegador y se usa primero al elegir este canal. Evita enlaces con credenciales.</p>
+      <div class="field">
+        <label for="feedUrl">Enlace HTTPS del canal (.m3u8)</label>
+        <input id="feedUrl" type="url" inputmode="url" placeholder="https://…/canal.m3u8" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <p class="form-error" id="feedError" role="alert"></p>
+      <button class="big-btn" type="submit">Guardar y reproducir</button>
+      <button id="resetFeed" type="button">Quitar mi señal</button>
+    </form>
+  </dialog>
 
   <!-- Hoja: agregar lista o canal -->
   <dialog class="sheet" id="addSheet" aria-labelledby="addTitle" closedby="any">
@@ -182,6 +201,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="libs/motion.min.js" defer></script>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=3.1.1"></script>
 </body>
 </html>

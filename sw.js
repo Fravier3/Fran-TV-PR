@@ -1,15 +1,15 @@
 // Fran TV — service worker
-const CACHE = "frantv-v3.1.0";
+const CACHE = "frantv-v3.1.1";
 const PRECACHE = [
   "./",
   "index.html",
-  "css/styles.css",
-  "js/app.js",
-  "js/colombia.js",
-  "js/m3u.js",
-  "js/store.js",
-  "js/player.js",
-  "js/update.js",
+  "css/styles.css?v=3.1.1",
+  "js/app.js?v=3.1.1",
+  "js/colombia.js?v=3.1.1",
+  "js/m3u.js?v=3.1.1",
+  "js/store.js?v=3.1.1",
+  "js/player.js?v=3.1.1",
+  "js/update.js?v=3.1.1",
   "libs/motion.min.js",
   "libs/hls.light.min.js",
   "data/fran.m3u",

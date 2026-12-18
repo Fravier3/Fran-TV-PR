@@ -16,7 +16,7 @@ function load() {
   }
 }
 
-import { upgradeChannels } from "./colombia.js";
+import { upgradeChannels } from "./colombia.js?v=3.1.1";
 let data = load();
 data.favorites = upgradeChannels(data.favorites);
 data.recents = upgradeChannels(data.recents);

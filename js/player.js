@@ -1,4 +1,4 @@
-import { digitalSignal, embedURL } from "./colombia.js";
+import { digitalSignal, embedURL, savedFeed } from "./colombia.js?v=3.1.1";
 // Reproductor HLS: nativo en iPhone/Safari, hls.js (cargado solo si hace falta) en el resto.
 
 const HLS_SRC = "libs/hls.light.min.js";
@@ -22,6 +22,7 @@ const isMixedContent = (url) => location.protocol === "https:" && /^http:\/\//i.
 
 export function createPlayer(video, onState) {
   const nativeHls = !!video.canPlayType("application/vnd.apple.mpegurl");
+  let activeUrl = "";
   let frame = null;
   let source = 0;
   let hls = null;
@@ -114,10 +115,10 @@ export function createPlayer(video, onState) {
     if (!current || frame || hls || !video.error || !video.hasAttribute("src")) return;
     const myToken = token;
     // Si el HLS nativo falla y hls.js puede, se intenta con hls.js
-    if (nativeHls && isHlsUrl(current.url) && !current._triedHlsJs) {
+    if (nativeHls && isHlsUrl(activeUrl) && !current._triedHlsJs) {
       current._triedHlsJs = true;
       video.removeAttribute("src");
-      startHlsJs(myToken, current.url);
+      startHlsJs(myToken, activeUrl);
       return;
     }
     fail(myToken);
@@ -130,11 +131,13 @@ export function createPlayer(video, onState) {
     nextSource() {
       if (current && digitalSignal(current.url)) this.play(current, (source + 1) % 3);
     },
-    play(channel, selected = 0) {
+    play(channel, selected = null) {
       const myToken = ++token;
       teardown();
       current = { ...channel, _triedHlsJs: false };
-      source = digitalSignal(channel.url) ? selected : 2;
+      const custom = savedFeed(channel.url);
+      source = digitalSignal(channel.url) ? (selected ?? (custom ? 2 : 0)) : 2;
+      activeUrl = custom || channel.url;
       started = false;
       video.controls = false;
       emit("loading");
@@ -160,8 +163,8 @@ export function createPlayer(video, onState) {
       }
       armTimeout(myToken);
 
-      if (nativeHls || !isHlsUrl(channel.url)) startNative(myToken, channel.url);
-      else startHlsJs(myToken, channel.url);
+      if (nativeHls || !isHlsUrl(activeUrl)) startNative(myToken, activeUrl);
+      else startHlsJs(myToken, activeUrl);
     },
 
     retry() { if (current) this.play(current, source); },
