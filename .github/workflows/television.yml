@@ -15,12 +15,24 @@ jobs:
           for(const n of ['CaracolTV','CanalRCN']){
             const get=async route=>(await fetch("https://www.youtube.com/"+route,{signal:AbortSignal.timeout(10000)})).text();
             const page=await get('@'+n+'/streams');
-            const ids=[...new Set([...page.matchAll(/"videoId":"([\w-]{11})"/g)].map(x=>x[1]))].slice(0,5);
-            console.log("TEST",n,ids.join(','));
-            await Promise.all([...new Set([...ids,...(n==='CaracolTV'?['emPM5B54038','tiXansbaUy8']:['_ARCBovOsTE'])])].map(async id=>{
-              const t=await get('watch?v='+id);
-              const pick=re=>t.match(re)?.[1]||'-';
-              console.log("SIGNAL",n,id,pick(/"channelId":"([\w-]+)"/),pick(/"isLiveNow":(true|false)/),pick(/"playableInEmbed":(true|false)/),pick(/<title>([^<>]{1,150})<\/title>/),pick(/"endTimestamp":"([^"]+)"/));
-            }));
+            const entries=JSON.parse(page.match(/var ytInitialData = (.*?);<\/script>/)?.[1]||'{}');
+            let count=0;
+            function visit(x){
+              if(!x||typeof x!=='object')return;
+              if(x.videoRenderer){
+                const v=x.videoRenderer;
+                if(count++<10) console.log('SIGNAL', n,v.videoId,v.title?.runs?.[0]?.text, v.thumbnailOverlays?.[0]?.thumbnailOverlayTimeStatusRenderer?.style,v.viewCountText?.simpleText);
+                return;
+              }
+              if(x.lockupViewModel){
+                const v=x.lockupViewModel;
+                if(count++<10) console.log('SIGNAL', n,v.contentId,v.metadata?.lockupMetadataViewModel?.title?.content,JSON.stringify(v.contentImage).includes('LIVE'));
+                return;
+              }
+              for(const y of Object.values(x))visit(y);
+            }
+            visit(entries);
+            const live=await get('@'+n+'/live');
+            console.log("OBS",n,live.match(/<link rel="canonical" href="([^"]+)"/)?.[1],live.match(/<meta property="og:title" content="([^"]+)"/)?.[1],live.match(/"isLiveNow":(true|false)/)?.[1]);
           }
           JS
