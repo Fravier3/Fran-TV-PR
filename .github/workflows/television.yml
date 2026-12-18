@@ -59,7 +59,7 @@ jobs:
               const p=await browser.newPage({viewport:{width,height:900},hasTouch:true,serviceWorkers:'block'});
               const errors=[];
               p.on('pageerror',e=>errors.push(e.message));
-              await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8117/')?r.continue_():r.fulfill({status:200,contentType:'text/html',body:'<main>Simulación de la emisión</main>'}));
+              await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8117/')?r.continue():r.fulfill({status:200,contentType:'text/html',body:'<main>Simulación de la emisión</main>'}));
               await p.goto('http://127.0.0.1:8117/');
               await p.locator("#chips button").filter({hasText:"Colombia"}).tap({timeout:7000});
               for(const name of ['RCN HD','CARACOL TV HD']){
